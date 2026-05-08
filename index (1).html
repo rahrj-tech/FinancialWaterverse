@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Waterverse Solution — Financial & Impact Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --teal-dark:   #013A2B;
+    --teal:        #1D9E75;
+    --teal-mid:    #0F6E56;
+    --teal-light:  #E1F5EE;
+    --teal-pale:   #9FE1CB;
+    --green:       #3B6D11;
+    --green-light: #EAF3DE;
+    --blue:        #185FA5;
+    --blue-light:  #E6F1FB;
+    --blue-mid:    #0C447C;
+    --amber:       #BA7517;
+    --amber-dark:  #633806;
+    --amber-light: #FAEEDA;
+    --amber-mid:   #854F0B;
+    --coral:       #993C1D;
+    --purple:      #534AB7;
+    --gray:        #5F5E5A;
+    --gray-light:  #F1EFE8;
+    --gray-border: #D3D1C7;
+    --red:         #E24B4A;
+    --text:        #2C2C2A;
+    --text-muted:  #5F5E5A;
+    --text-hint:   #888780;
+    --bg:          #ffffff;
+    --bg-surface:  #F8F8F6;
+    --border:      rgba(0,0,0,0.12);
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #F2F0EB;
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 48px;
+  }
+
+  .container { max-width: 960px; margin: 0 auto; }
+
+  /* ── Header ── */
+  .header {
+    background: var(--teal-dark);
+    border-radius: 14px;
+    padding: 24px 28px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .header-title { font-size: 26px; font-weight: 700; color: #fff; line-height: 1.2; }
+  .header-sub { font-size: 13px; color: var(--teal-pale); margin-top: 4px; }
+  .header-badge {
+    background: var(--teal);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 20px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+
+  /* ── Section label ── */
+  .sec {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text-hint);
+    margin: 20px 0 8px;
+  }
+
+  /* ── KPI grid ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 600px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .kpi {
+    background: var(--bg-surface);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .kpi-label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+  .kpi-value { font-size: 22px; font-weight: 700; }
+  .kpi-sub   { font-size: 10px; color: var(--text-hint); margin-top: 2px; }
+  .kpi.teal   .kpi-value { color: var(--teal-mid); }
+  .kpi.amber  .kpi-value { color: var(--amber-mid); }
+  .kpi.blue   .kpi-value { color: var(--blue); }
+  .kpi.green  .kpi-value { color: var(--green); }
+  .kpi.coral  .kpi-value { color: var(--coral); }
+  .kpi.gold   .kpi-value { color: var(--amber-dark); }
+
+  /* ── Donation simulator ── */
+  .donation-box {
+    background: var(--amber-light);
+    border: 1px solid #EF9F27;
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+  }
+  .donation-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--amber-dark);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .slider-row label { font-size: 12px; color: var(--amber-mid); width: 120px; flex-shrink: 0; }
+  .slider-row input[type=range] {
+    flex: 1;
+    accent-color: var(--amber);
+    height: 4px;
+    cursor: pointer;
+  }
+  .slider-row span { font-size: 12px; font-weight: 600; color: var(--amber-dark); min-width: 52px; text-align: right; }
+  .don-results {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .don-result-card {
+    background: #fff8f0;
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+  }
+  .don-result-card .dr-label { font-size: 10px; color: var(--amber-mid); margin-bottom: 4px; }
+  .don-result-card .dr-val   { font-size: 18px; font-weight: 700; color: var(--amber-dark); }
+  .don-note {
+    margin-top: 10px;
+    font-size: 10px;
+    color: #BA7517;
+    line-height: 1.5;
+  }
+
+  /* ── Two-col ── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  @media (max-width: 680px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ── Card ── */
+  .card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+
+  /* ── Bar rows ── */
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .bar-label { font-size: 12px; color: var(--text-muted); width: 150px; flex-shrink: 0; text-align: right; }
+  .bar-track { flex: 1; background: var(--bg-surface); border-radius: 4px; height: 20px; overflow: hidden; position: relative; }
+  .bar-fill  { height: 100%; border-radius: 4px; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; transition: width .4s ease; }
+  .bar-fill span { font-size: 11px; font-weight: 600; }
+  .new-badge {
+    font-size: 9px; font-weight: 600;
+    background: var(--amber-light); color: var(--amber-dark);
+    border-radius: 3px; padding: 1px 5px;
+    margin-left: 4px; vertical-align: middle;
+  }
+
+  /* ── Metric rows ── */
+  .metric-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-name { font-size: 12px; color: var(--text-muted); }
+  .metric-val  { font-size: 13px; font-weight: 600; }
+
+  /* ── Pill boxes ── */
+  .info-pill {
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    font-size: 10px;
+    line-height: 1.5;
+  }
+  .info-pill-title { font-size: 11px; font-weight: 600; margin-bottom: 3px; }
+
+  /* ── Scenario grid ── */
+  .scenario-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 8px;
+  }
+  @media (max-width: 600px) { .scenario-grid { grid-template-columns: 1fr; } }
+  .scen-card {
+    border-radius: 10px;
+    padding: 12px;
+    border: 0.5px solid var(--border);
+  }
+  .scen-title { font-size: 12px; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 5px; }
+  .scen-row { display: flex; justify-content: space-between; font-size: 11px; padding: 3px 0; }
+  .scen-lbl  { color: var(--text-muted); }
+
+  /* ── Progress bars ── */
+  .prog-row { margin-bottom: 10px; }
+  .prog-header { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .prog-track  { background: var(--bg-surface); border-radius: 4px; height: 8px; overflow: hidden; }
+  .prog-fill   { height: 100%; border-radius: 4px; }
+
+  /* ── SDG pills ── */
+  .sdg-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .sdg-pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+  }
+  .sdg-num {
+    width: 22px; height: 22px; border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: #fff; font-weight: 700;
+  }
+
+  /* ── Disclaimer ── */
+  .disclaimer {
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: var(--bg-surface);
+    border-radius: 10px;
+    font-size: 10px;
+    color: var(--text-hint);
+    line-height: 1.6;
+  }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center;
+    margin-top: 32px;
+    font-size: 11px;
+    color: var(--text-hint);
+  }
+  .footer a { color: var(--teal); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <div class="header-title">Waterverse Solution</div>
+      <div class="header-sub">Bad Essen, Germany &middot; Financial &amp; Impact Dashboard &middot; May 2026</div>
+    </div>
+    <div class="header-badge">Academic Final Proposal</div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="sec">Key performance indicators</div>
+  <div class="kpi-grid">
+    <div class="kpi teal">
+      <div class="kpi-label">Total CAPEX</div>
+      <div class="kpi-value">€325K</div>
+      <div class="kpi-sub">Construction investment</div>
+    </div>
+    <div class="kpi amber">
+      <div class="kpi-label">Annual OPEX</div>
+      <div class="kpi-value">€43.5K</div>
+      <div class="kpi-sub">Operating cost / year</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">Annual benefits</div>
+      <div class="kpi-value" id="kpi-benefit">€168K</div>
+      <div class="kpi-sub">incl. donation contribution</div>
+    </div>
+    <div class="kpi blue">
+      <div class="kpi-label">Benefit-cost ratio</div>
+      <div class="kpi-value" id="kpi-bcr">4.3&times;</div>
+      <div class="kpi-sub">Base case BCR</div>
+    </div>
+    <div class="kpi blue">
+      <div class="kpi-label">NPV (10 yr @ 6%)</div>
+      <div class="kpi-value">€920K</div>
+      <div class="kpi-sub">Net present value</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">Payback period</div>
+      <div class="kpi-value">4&ndash;6 yr</div>
+      <div class="kpi-sub">From operation start (2028)</div>
+    </div>
+    <div class="kpi coral">
+      <div class="kpi-label">CO&sub2; avoided</div>
+      <div class="kpi-value">1.8 t/yr</div>
+      <div class="kpi-sub">Grid displacement</div>
+    </div>
+    <div class="kpi gold">
+      <div class="kpi-label">Donation revenue</div>
+      <div class="kpi-value" id="kpi-donation">€3,200</div>
+      <div class="kpi-sub">Voluntary &mdash; est. 40% rate</div>
+    </div>
+  </div>
+
+  <!-- Donation Simulator -->
+  <div class="sec">Voluntary donation box &mdash; scenario simulator</div>
+  <div class="donation-box">
+    <div class="donation-title">&#9825; Voluntary donation box &mdash; operational assumptions</div>
+
+    <div class="slider-row">
+      <label>Annual visitors</label>
+      <input type="range" id="sl-visitors" min="2000" max="15000" step="500" value="8000" oninput="recalc()">
+      <span id="out-visitors">8,000</span>
+    </div>
+    <div class="slider-row">
+      <label>Donation rate</label>
+      <input type="range" id="sl-rate" min="10" max="70" step="5" value="40" oninput="recalc()">
+      <span id="out-rate">40%</span>
+    </div>
+    <div class="slider-row">
+      <label>Avg. donation (€)</label>
+      <input type="range" id="sl-amt" min="0.5" max="5" step="0.5" value="1" oninput="recalc()">
+      <span id="out-amt">€1.00</span>
+    </div>
+
+    <div class="don-results">
+      <div class="don-result-card">
+        <div class="dr-label">Est. donors / yr</div>
+        <div class="dr-val" id="out-donors">3,200</div>
+      </div>
+      <div class="don-result-card">
+        <div class="dr-label">Annual donation revenue</div>
+        <div class="dr-val" id="out-rev">€3,200</div>
+      </div>
+      <div class="don-result-card">
+        <div class="dr-label">% of OPEX covered</div>
+        <div class="dr-val" id="out-pct">7.4%</div>
+      </div>
+    </div>
+
+    <div class="don-note">
+      Note: Voluntary donation only &mdash; no admission fee. Open access is maintained for all visitors. Collection box at site entrance + QR code for cashless digital giving. No ticketing infrastructure required.
+    </div>
+  </div>
+
+  <!-- Two-col: bar chart + revenue breakdown -->
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Annual benefit breakdown &mdash; with donation</div>
+
+      <div class="bar-row">
+        <div class="bar-label">Flood reduction</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#1D9E75"><span style="color:#E1F5EE">€55,000</span></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">Community WTP</div>
+        <div class="bar-track"><div class="bar-fill" style="width:63.6%;background:#1D9E75"><span style="color:#E1F5EE">€35,000</span></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">Education &amp; media</div>
+        <div class="bar-track"><div class="bar-fill" style="width:58.2%;background:#085041"><span style="color:#9FE1CB">€32,000</span></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">Ecosystem services</div>
+        <div class="bar-track"><div class="bar-fill" style="width:40%;background:#3B6D11"><span style="color:#EAF3DE">€22,000</span></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">Water quality</div>
+        <div class="bar-track"><div class="bar-fill" style="width:27.3%;background:#378ADD"><span style="color:#E6F1FB">€15,000</span></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">Groundwater</div>
+        <div class="bar-track"><div class="bar-fill" style="width:9.1%;background:#378ADD"><span style="color:#E6F1FB">€5,000</span></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">Voluntary donations <span class="new-badge">NEW</span></div>
+        <div class="bar-track">
+          <div class="bar-fill" id="donation-bar" style="width:5.8%;background:#BA7517">
+            <span style="color:#FAEEDA" id="donation-bar-label">€3,200</span>
+          </div>
+        </div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">Energy revenue</div>
+        <div class="bar-track" style="position:relative">
+          <div class="bar-fill" style="width:0.7%;background:#EF9F27"></div>
+          <span style="font-size:11px;color:#BA7517;position:absolute;right:6px;top:2px">€360</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Revenue sources</div>
+
+      <div class="metric-row">
+        <span class="metric-name">Flood damage avoided</span>
+        <span class="metric-val" style="color:#085041">€55,000/yr</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-name">Community WTP</span>
+        <span class="metric-val" style="color:#085041">€35,000/yr</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-name">Ecosystem services (TEEB)</span>
+        <span class="metric-val" style="color:#3B6D11">€22,000/yr</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-name" style="display:flex;align-items:center;gap:4px">
+          Voluntary donations <span class="new-badge">NEW</span>
+        </span>
+        <span class="metric-val" style="color:#854F0B" id="rev-donation-val">€3,200/yr</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-name">Micro-hydropower</span>
+        <span class="metric-val" style="color:#888780">€360/yr</span>
+      </div>
+
+      <div class="info-pill" style="background:#E1F5EE">
+        <div class="info-pill-title" style="color:#0F6E56">Why voluntary &mdash; not a ticket</div>
+        <span style="color:#085041">No legal barrier &middot; No ticketing cost &middot; Open access preserved &middot; Aligned with public education goals &middot; QR-code enabled for cashless giving</span>
+      </div>
+
+      <div class="info-pill" style="background:#FAEEDA">
+        <div class="info-pill-title" style="color:#633806">Realistic expectation</div>
+        <span style="color:#854F0B">Donations cover <span id="pct-inline">7.4%</span> of annual OPEX. A supplementary community contribution &mdash; not a primary revenue driver.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10-year chart -->
+  <div class="sec">10-year projection &mdash; cumulative net benefit</div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+      <div class="card-title" style="margin:0">Cumulative net benefit including voluntary donations</div>
+      <div style="display:flex;gap:12px;font-size:11px;color:var(--text-muted);flex-wrap:wrap">
+        <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:3px;background:#1D9E75;border-radius:2px;display:inline-block"></span>With donations</span>
+        <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:3px;background:#B4B2A9;border-radius:2px;display:inline-block"></span>Without donations</span>
+        <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:3px;background:#E24B4A;border-radius:2px;display:inline-block"></span>Breakeven</span>
+      </div>
+    </div>
+    <div style="position:relative;width:100%;height:220px">
+      <canvas id="lineChart" role="img" aria-label="Line chart of cumulative net benefit 2026-2036, showing projects crossing breakeven around 2031.">
+        Cumulative net benefit crosses breakeven around 2031, reaching approximately €1M by 2036.
+      </canvas>
+    </div>
+  </div>
+
+  <!-- Scenario grid -->
+  <div class="sec">Scenario analysis</div>
+  <div class="scenario-grid">
+    <div class="scen-card" style="background:#FCEBEB;border-color:#F7C1C1">
+      <div class="scen-title" style="color:#A32D2D">&#8600; Pessimistic</div>
+      <div class="scen-row"><span class="scen-lbl">CAPEX</span><span style="color:#A32D2D;font-weight:600">€407K</span></div>
+      <div class="scen-row"><span class="scen-lbl">Benefits/yr</span><span style="color:#A32D2D;font-weight:600">€123K</span></div>
+      <div class="scen-row"><span class="scen-lbl">Donations/yr</span><span style="color:#A32D2D;font-weight:600">~€1,200</span></div>
+      <div class="scen-row"><span class="scen-lbl">BCR</span><span style="color:#A32D2D;font-weight:600">0.8&times;</span></div>
+      <div class="scen-row"><span class="scen-lbl">NPV</span><span style="color:#A32D2D;font-weight:600">&minus;€85K</span></div>
+      <div class="scen-row"><span class="scen-lbl">Payback</span><span style="color:#A32D2D;font-weight:600">8&ndash;12 yr</span></div>
+    </div>
+    <div class="scen-card" style="background:#E1F5EE;border-color:#1D9E75;border-width:1.5px">
+      <div class="scen-title" style="color:#085041">&#9679; Base case</div>
+      <div class="scen-row"><span class="scen-lbl">CAPEX</span><span style="color:#085041;font-weight:600">€325K</span></div>
+      <div class="scen-row"><span class="scen-lbl">Benefits/yr</span><span style="color:#085041;font-weight:600">€164K</span></div>
+      <div class="scen-row"><span class="scen-lbl">Donations/yr</span><span style="color:#085041;font-weight:600" id="scen-base-don">€3,200</span></div>
+      <div class="scen-row"><span class="scen-lbl">BCR</span><span style="color:#085041;font-weight:600" id="scen-base-bcr">4.3&times;</span></div>
+      <div class="scen-row"><span class="scen-lbl">NPV</span><span style="color:#085041;font-weight:600">€920K</span></div>
+      <div class="scen-row"><span class="scen-lbl">Payback</span><span style="color:#085041;font-weight:600">4&ndash;6 yr</span></div>
+    </div>
+    <div class="scen-card" style="background:#E6F1FB;border-color:#B5D4F4">
+      <div class="scen-title" style="color:#0C447C">&#8599; Optimistic</div>
+      <div class="scen-row"><span class="scen-lbl">CAPEX</span><span style="color:#0C447C;font-weight:600">€245K</span></div>
+      <div class="scen-row"><span class="scen-lbl">Benefits/yr</span><span style="color:#0C447C;font-weight:600">€205K</span></div>
+      <div class="scen-row"><span class="scen-lbl">Donations/yr</span><span style="color:#0C447C;font-weight:600">~€7,500</span></div>
+      <div class="scen-row"><span class="scen-lbl">BCR</span><span style="color:#0C447C;font-weight:600">7.0&times;</span></div>
+      <div class="scen-row"><span class="scen-lbl">NPV</span><span style="color:#0C447C;font-weight:600">€1.8M</span></div>
+      <div class="scen-row"><span class="scen-lbl">Payback</span><span style="color:#0C447C;font-weight:600">3&ndash;4 yr</span></div>
+    </div>
+  </div>
+
+  <!-- Impact indicators + SDG -->
+  <div class="two-col" style="margin-top:8px">
+    <div class="card">
+      <div class="card-title">Social &amp; environmental impact indicators</div>
+
+      <div class="prog-row">
+        <div class="prog-header">
+          <span style="color:var(--text-muted)">Homes protected from flooding</span>
+          <span style="font-weight:600;color:#085041">~70</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" style="width:70%;background:#1D9E75"></div></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-header">
+          <span style="color:var(--text-muted)">Stormwater treated (m&sup3;/yr)</span>
+          <span style="font-weight:600;color:#085041">13,000</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" style="width:65%;background:#1D9E75"></div></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-header">
+          <span style="color:var(--text-muted)">Wetland habitat created (m&sup2;)</span>
+          <span style="font-weight:600;color:#3B6D11">5,000</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" style="width:80%;background:#639922"></div></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-header">
+          <span style="color:var(--text-muted)">Students educated / year</span>
+          <span style="font-weight:600;color:#185FA5">1,000</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" style="width:55%;background:#378ADD"></div></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-header">
+          <span style="color:var(--text-muted)">Groundwater recharged (m&sup3;/yr)</span>
+          <span style="font-weight:600;color:#185FA5">132</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" style="width:44%;background:#378ADD"></div></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-header">
+          <span style="color:var(--text-muted)">CO&sub2; avoided (t/yr)</span>
+          <span style="font-weight:600;color:#993C1D">1.8</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" style="width:36%;background:#D85A30"></div></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-header">
+          <span style="color:var(--text-muted)">Jobs created (FTE)</span>
+          <span style="font-weight:600;color:#854F0B">14</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" style="width:28%;background:#BA7517"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">UN SDG alignment</div>
+      <div class="sdg-row">
+        <div class="sdg-pill" style="background:#E1F5EE;color:#085041">
+          <div class="sdg-num" style="background:#1D9E75">6</div>
+          Clean water
+        </div>
+        <div class="sdg-pill" style="background:#FAEEDA;color:#633806">
+          <div class="sdg-num" style="background:#BA7517">7</div>
+          Clean energy
+        </div>
+        <div class="sdg-pill" style="background:#E6F1FB;color:#0C447C">
+          <div class="sdg-num" style="background:#185FA5">11</div>
+          Sustainable cities
+        </div>
+        <div class="sdg-pill" style="background:#EAF3DE;color:#27500A">
+          <div class="sdg-num" style="background:#3B6D11">13</div>
+          Climate action
+        </div>
+        <div class="sdg-pill" style="background:#E1F5EE;color:#04342C">
+          <div class="sdg-num" style="background:#085041">15</div>
+          Life on land
+        </div>
+      </div>
+
+      <div style="margin-top:16px">
+        <div class="card-title">Investment summary</div>
+        <div class="metric-row">
+          <span class="metric-name">Total 10-yr benefits (nominal)</span>
+          <span class="metric-val" style="color:#085041">€1.49M</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Total 10-yr costs (CAPEX + OPEX)</span>
+          <span class="metric-val" style="color:#A32D2D">€760K</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Net 10-yr surplus</span>
+          <span class="metric-val" style="color:#0C447C">€730K</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Energy output (hydropower)</span>
+          <span class="metric-val">4.5 MWh/yr</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Flood storage capacity</span>
+          <span class="metric-val">~2,000 m&sup3;</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    <strong>Model disclaimer:</strong> All figures are estimates for academic purposes. Costs based on German market rates 2024&ndash;2026.
+    Benefits monetised using EU TEEB &amp; WTP methods. Donation projections based on comparable German nature park visitor data (BUND, Naturschutzring NRW).
+    Actual donation income may vary significantly and should not be presented as a guaranteed revenue stream. BCR &gt; 1 indicates positive public investment case.
+  </div>
+
+  <div class="footer">
+    Waterverse Solution &mdash; Bad Essen, Germany &middot;
+    Built with <a href="https://www.chartjs.org" target="_blank">Chart.js</a> &middot;
+    Academic Final Proposal &mdash; May 2026
+  </div>
+
+</div>
+
+<script>
+const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+const textColor = isDark ? '#B4B2A9' : '#5F5E5A';
+const gridColor = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+const years = ['2026','2027','2028','2029','2030','2031','2032','2033','2034','2035','2036'];
+const baseNoDon = [0, 0, 55000, 110000, 165000, 220000, 330000, 440000, 605000, 770000, 990000];
+let lineChart = null;
+
+function buildChart(donAmt) {
+  const withDon = baseNoDon.map((v, i) => i >= 2 ? v + donAmt * (i - 1) : v);
+  if (lineChart) lineChart.destroy();
+  lineChart = new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+      labels: years,
+      datasets: [
+        {
+          label: 'With donations',
+          data: withDon,
+          borderColor: '#1D9E75',
+          backgroundColor: 'rgba(29,158,117,0.08)',
+          borderWidth: 2.5,
+          pointBackgroundColor: withDon.map(v => v >= 0 ? '#1D9E75' : '#E24B4A'),
+          pointRadius: 4,
+          fill: true,
+          tension: 0.3
+        },
+        {
+          label: 'Without donations',
+          data: baseNoDon,
+          borderColor: '#B4B2A9',
+          borderWidth: 1.5,
+          borderDash: [5, 4],
+          pointRadius: 3,
+          pointBackgroundColor: '#B4B2A9',
+          fill: false,
+          tension: 0.3
+        },
+        {
+          label: 'Breakeven',
+          data: years.map(() => 0),
+          borderColor: '#E24B4A',
+          borderWidth: 1,
+          borderDash: [5, 4],
+          pointRadius: 0,
+          fill: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const v = ctx.parsed.y;
+              return ' ' + (v < 0 ? '-' : '+') + '€' + Math.abs(Math.round(v)).toLocaleString();
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: textColor, font: { size: 11 }, autoSkip: false },
+          grid: { color: gridColor }
+        },
+        y: {
+          ticks: {
+            color: textColor,
+            font: { size: 11 },
+            callback: v => (v < 0 ? '-' : '') + '€' + Math.abs(v / 1000).toFixed(0) + 'K'
+          },
+          grid: { color: gridColor }
+        }
+      }
+    }
+  });
+}
+
+function recalc() {
+  const visitors = parseInt(document.getElementById('sl-visitors').value);
+  const rate     = parseInt(document.getElementById('sl-rate').value) / 100;
+  const amt      = parseFloat(document.getElementById('sl-amt').value);
+
+  const donors   = Math.round(visitors * rate);
+  const revenue  = Math.round(donors * amt);
+  const pct      = ((revenue / 43500) * 100).toFixed(1);
+  const totalBen = 164000 + revenue;
+  const bcr      = (totalBen / (43500 + 32500)).toFixed(1);
+
+  document.getElementById('out-visitors').textContent = visitors.toLocaleString();
+  document.getElementById('out-rate').textContent     = Math.round(rate * 100) + '%';
+  document.getElementById('out-amt').textContent      = '€' + amt.toFixed(2);
+  document.getElementById('out-donors').textContent   = donors.toLocaleString();
+  document.getElementById('out-rev').textContent      = '€' + revenue.toLocaleString();
+  document.getElementById('out-pct').textContent      = pct + '%';
+
+  document.getElementById('kpi-donation').textContent    = '€' + revenue.toLocaleString();
+  document.getElementById('kpi-benefit').textContent     = '€' + Math.round(totalBen / 1000) + 'K';
+  document.getElementById('kpi-bcr').textContent         = bcr + '×';
+  document.getElementById('rev-donation-val').textContent = '€' + revenue.toLocaleString() + '/yr';
+  document.getElementById('pct-inline').textContent       = pct + '%';
+  document.getElementById('scen-base-don').textContent    = '€' + revenue.toLocaleString();
+  document.getElementById('scen-base-bcr').textContent    = bcr + '×';
+
+  const barPct = Math.min((revenue / 55000) * 100, 100);
+  document.getElementById('donation-bar').style.width = Math.max(barPct, 1) + '%';
+  document.getElementById('donation-bar-label').textContent = '€' + revenue.toLocaleString();
+
+  buildChart(revenue);
+}
+
+recalc();
+</script>
+</body>
+</html>
